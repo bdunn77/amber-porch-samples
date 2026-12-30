@@ -2,7 +2,11 @@
   if (window.__apJob9 && window.__apJob9.running) return JSON.stringify({already: true});
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const META = 'https://cdn.jsdelivr.net/gh/bdunn77/amber-porch-samples@main/per_puzzle/listing_meta_all.json';
-  const KEYS = window.__apKeys || [];
+  let KEYS = window.__apKeys || [];
+  if (!KEYS.length) {
+    const _kr = await fetch('https://cdn.jsdelivr.net/gh/bdunn77/amber-porch-samples@main/per_puzzle/needed_keys.json?t=' + Date.now(), {cache: 'no-store'});
+    KEYS = await _kr.json();
+  }
 
   const fetchT = async (w, url, ms) => {
     const ctl = new w.AbortController();
