@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amber Porch Press — TikTok publisher</title>
+<style>
+body{font-family:Georgia,serif;max-width:44rem;margin:2rem auto;padding:0 1.25rem;line-height:1.55;color:#2b2118;background:#fdf8f1}
+h1{font-size:1.8rem;margin-bottom:.2rem}
+h2{font-size:1.15rem;margin-top:2rem;border-top:1px solid #e5d8c8;padding-top:1rem}
+a{color:#8a4b1f}
+.btn{display:inline-block;background:#2b2118;color:#fdf8f1;padding:.6rem 1.1rem;border-radius:5px;text-decoration:none;border:0;font-size:1rem;cursor:pointer;font-family:inherit}
+.btn.alt{background:#8a4b1f}
+.row{margin:.6rem 0}
+label{display:block;margin:.5rem 0}
+input[type=text],select{font:inherit;padding:.35rem;border:1px solid #cbbba6;border-radius:4px;background:#fff}
+input[type=file]{font:inherit}
+pre{background:#2b2118;color:#fdf8f1;padding:.8rem;border-radius:6px;white-space:pre-wrap;word-break:break-all;font-size:.85rem}
+#result:empty{display:none}
+.muted{color:#6b5a4b}
+</style>
+</head>
+<body>
+<h1>Amber Porch Press — TikTok publisher</h1>
+<p class="muted">Internal tool for the Amber Porch Press TikTok account.</p>
+
+<section>
+<h2>1. Connect your TikTok account</h2>
+<p id="connectStatus">Not connected.</p>
+<p><a class="btn" id="connectBtn" href="#">Connect with TikTok</a></p>
+</section>
+
+<section id="account" style="display:none">
+<h2>Connected account</h2>
+<div id="profile"></div>
+</section>
+
+<section id="compose" style="display:none">
+<h2>2. Publish a video</h2>
+<div class="row"><input type="file" id="file" accept="video/mp4,video/quicktime"></div>
+<div class="row"><label>Title <input type="text" id="title" value="Amber Porch Press — new puzzle books" size="52"></label></div>
+<div class="row"><label>Privacy <select id="privacy"></select></label></div>
+<div class="row">
+<button class="btn" id="btnDraft">Upload as draft (video.upload)</button>
+<button class="btn alt" id="btnDirect">Direct post (video.publish)</button>
+</div>
+<pre id="result"></pre>
+</section>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var API = String(window.AMBER_API || '').replace(/\/$/,'');
+  function $(id){ return document.getElementById(id); }
+  function show(o){ $('result').textContent = (typeof o === 'string') ? o : JSON.stringify(o, null, 2); }
+
+  function authUrl(){
+    var state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    sessionStorage.setItem('tt_state', state);
+    var q = new URLSearchParams({
+      client_key: 'sbawjhmdm9ieodk1t0',
+      scope: 'user.info.basic,video.publish,video.upload',
+      redirect_uri: 'https://bdunn77.github.io/amber-porch-samples/oauth.html',
+      state: state,
+      response_type: 'code',
+      disable_auto_auth: '1'
+    });
+    return 'https://www.tiktok.com/v2/auth/authorize/?' + q.toString();
+  }
+  $('connectBtn').href = authUrl();
+
+  async function refresh(){
+    try {
+      var r = await fetch(API + '/api/status');
+      var j = await r.json();
+      if (!j.connected) return;
+      $('connectStatus').textContent = 'Connected.';
+      $('connectBtn').textContent = 'Reconnect TikTok';
+      $('connectBtn').href = authUrl();
+      var p = j.profile || {};
+      $('profile').innerHTML = '<p><strong>' + (p.display_name || p.nickname || 'TikTok account') + '</strong>'
+        + (p.username ? ' (@' + p.username + ')' : '') + '</p>'
+        + '<p class="muted">Scopes: ' + (j.scope || '') + '</p>';
+      $('account').style.display = '';
+      $('compose').style.display = '';
+      var cr = await fetch(API + '/api/creator_info');
+      var cj = await cr.json();
+      var sel = $('privacy');
+      sel.innerHTML = '';
+      (cj.privacy_level_options || ['SELF_ONLY']).forEach(function(o){
+        var opt = document.createElement('option'); opt.value = o; opt.textContent = o; sel.appendChild(opt);
+      });
+      sel.value = 'SELF_ONLY';
+      show({account: p.display_name || p.nickname, username: p.username,
+            privacy_level_options: cj.privacy_level_options,
+            max_video_post_duration_sec: cj.max_video_post_duration_sec});
+    } catch(e) { }
+  }
+
+  async function send(path, extra){
+    var f = $('file').files[0];
+    if (!f) { show('Choose a video file first.'); return; }
+    var fd = new FormData();
+    fd.append('video', f, f.name);
+    Object.keys(extra || {}).forEach(function(k){ fd.append(k, extra[k]); });
+    show('Uploading ' + f.name + ' (' + Math.round(f.size/1024) + ' KB)…');
+    try {
+      var r = await fetch(API + path, {method:'POST', body: fd});
+      var j = await r.json();
+      show(j);
+    } catch(e) { show('Network error: ' + e.message); }
+  }
+
+  $('btnDraft').onclick = function(){ send('/api/draft', {}); };
+  $('btnDirect').onclick = function(){ send('/api/direct', {title: $('title').value, privacy_level: $('privacy').value}); };
+
+  refresh();
+})();
+</script>
+</body>
+</html>
