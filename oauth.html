@@ -5,12 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Authorization — Amber Porch Press</title>
 <style>
-body{font-family:Georgia,serif;max-width:40rem;margin:4rem auto;padding:0 1.25rem;line-height:1.6;color:#2b2118;background:#fdf8f1}
+body{font-family:Georgia,serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6;color:#2b2118;background:#fdf8f1}
+code{background:#f0e6d8;padding:.15rem .35rem;border-radius:3px;word-break:break-all}
+pre{background:#2b2118;color:#fdf8f1;padding:1rem;border-radius:6px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
 </style>
 </head>
 <body>
-<h1>Authorization complete</h1>
-<p>Amber Porch Press Publisher has been connected. You can close this window and return to the Amber Porch Press tools.</p>
+<h1>Amber Porch Press — authorization</h1>
+<p id="status">Reading the authorization response…</p>
+<h2>Paste this back to the agent</h2>
+<pre id="out"></pre>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var code = q.get('code') || '';
+  var err = q.get('error') || '';
+  var state = q.get('state') || '';
+  var st = document.getElementById('status');
+  if (err) { st.textContent = 'TikTok returned an error: ' + err; }
+  else if (code) { st.textContent = 'Authorization received. Copy the line below and send it back.'; }
+  else { st.textContent = 'No code in the address. Open this page from the TikTok authorization redirect.'; }
+  document.getElementById('out').textContent = location.href;
+})();
+</script>
 <p><a href="index.html">Back to Amber Porch Press</a></p>
 </body>
 </html>
